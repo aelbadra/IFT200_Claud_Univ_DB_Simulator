@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Query Workbench — Assignment 7</title>
+<style>
+:root{
+  --ink:#17181B;
+  --ink-soft:#4B4D53;
+  --ink-faint:#75777E;
+  --paper:#F4F4F2;
+  --panel:#FFFFFF;
+  --rule:#D9D7D1;
+  --rule-soft:#E9E7E2;
+  --maroon:#8C1D40;
+  --maroon-deep:#5E1129;
+  --gold:#FFC627;
+  --gold-soft:#FFF3CC;
+  --ok:#1B5E4A;
+  --ok-bg:#E7F2EE;
+  --warn:#8A5A00;
+  --warn-bg:#FDF3E0;
+  --err:#9B1C1C;
+  --err-bg:#FBEBEB;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--mono);
+  font-size:15px;
+  line-height:1.55;
+}
+
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:99}
+.skip:focus{left:0}
+
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* ---------- masthead ---------- */
+.masthead{
+  background:var(--maroon-deep);
+  color:#fff;
+  border-bottom:5px solid var(--gold);
+}
+.masthead-inner{
+  max-width:1240px;margin:0 auto;padding:18px 24px;
+  display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between;
+}
+.masthead h1{
+  margin:0;font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+}
+.masthead .sub{
+  margin:4px 0 0;font-family:var(--sans);font-size:13px;color:#E9D7DE;letter-spacing:0;
+}
+.ident{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#E9D7DE}
+.field input{
+  font-family:var(--mono);font-size:14px;padding:7px 10px;min-width:170px;
+  border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:0;
+}
+.field input::placeholder{color:rgba(255,255,255,.5)}
+.field input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+
+.tally{
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid rgba(255,255,255,.35);padding:7px 12px;white-space:nowrap;
+}
+.tally b{font-size:16px}
+
+/* ---------- shell ---------- */
+.shell{
+  max-width:1240px;margin:0 auto;padding:24px;
+  display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;
+}
+
+/* ---------- schema rail (signature) ---------- */
+.rail{position:sticky;top:16px}
+.rail-head{
+  font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);
+  border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px;
+}
+.rel{position:relative;padding-left:18px}
+.rel::before{
+  content:"";position:absolute;left:5px;top:14px;bottom:14px;width:2px;
+  background:repeating-linear-gradient(to bottom,var(--gold) 0 6px,transparent 6px 12px);
+}
+.tbl{
+  background:var(--panel);border:1px solid var(--rule);margin-bottom:12px;position:relative;
+}
+.tbl.touched{border-color:var(--maroon);box-shadow:-4px 0 0 var(--gold)}
+.tbl > summary{
+  cursor:pointer;list-style:none;padding:8px 10px;
+  font-size:12px;font-weight:700;letter-spacing:.1em;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.tbl > summary::-webkit-details-marker{display:none}
+.tbl > summary::after{content:"+";color:var(--maroon);font-weight:700}
+.tbl[open] > summary::after{content:"–"}
+.tbl > summary:hover{background:var(--gold-soft)}
+.cols{margin:0;padding:0 10px 10px;list-style:none;font-size:12px;color:var(--ink-soft)}
+.cols li{padding:1px 0;display:flex;gap:6px;align-items:baseline}
+.cols .k{
+  font-size:9px;letter-spacing:.08em;padding:0 4px;border:1px solid var(--rule);
+  color:var(--ink-faint);flex:none;
+}
+.cols .k.pk{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.cols .k.fk{background:var(--gold-soft);border-color:var(--gold)}
+.mini{width:100%;border-collapse:collapse;font-size:11px;margin:0 0 10px}
+.mini caption{text-align:left;padding:0 10px 4px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+.mini th,.mini td{border-top:1px solid var(--rule-soft);padding:3px 6px;text-align:left;white-space:nowrap}
+.mini th{color:var(--ink-faint);font-weight:400}
+.mini td:first-child,.mini th:first-child{padding-left:10px}
+
+.rail-note{
+  font-family:var(--sans);font-size:12px;color:var(--ink-soft);
+  border-left:3px solid var(--gold);padding:6px 0 6px 10px;margin:16px 0 0;
+}
+
+/* ---------- question ---------- */
+.qnav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px}
+.qnav button{
+  font-family:var(--mono);font-size:12px;width:34px;height:34px;
+  border:1px solid var(--rule);background:var(--panel);color:var(--ink-soft);
+  cursor:pointer;padding:0;position:relative;
+}
+.qnav button:hover{border-color:var(--maroon);color:var(--maroon)}
+.qnav button[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.qnav button.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:700}
+.qnav button.done[aria-current="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+
+.card{background:var(--panel);border:1px solid var(--rule)}
+.card-head{border-bottom:1px solid var(--rule);padding:16px 20px}
+.eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--maroon);margin:0 0 6px}
+.card-head h2{margin:0;font-family:var(--sans);font-size:19px;line-height:1.4;font-weight:600;letter-spacing:0}
+.spec{margin:12px 0 0;font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.spec-label{letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-size:10px}
+.spec code{background:var(--gold-soft);padding:1px 6px;border:1px solid var(--gold)}
+.aside{
+  font-family:var(--sans);font-size:13px;color:var(--ink-soft);
+  margin:12px 0 0;padding-left:10px;border-left:3px solid var(--rule);
+}
+
+.editor-wrap{padding:16px 20px 0}
+.editor-label{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;
+}
+textarea.sql{
+  width:100%;min-height:132px;resize:vertical;
+  font-family:var(--mono);font-size:14px;line-height:1.6;
+  padding:12px 14px;border:1px solid var(--rule);border-radius:0;
+  background:#FCFCFB;color:var(--ink);tab-size:2;
+}
+textarea.sql:focus-visible{outline:3px solid var(--maroon);outline-offset:0;border-color:var(--maroon)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 16px;align-items:center}
+button.btn{
+  font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  padding:10px 16px;min-height:40px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);
+  cursor:pointer;border-radius:0;
+}
+button.btn:hover{background:var(--gold-soft)}
+button.btn.primary{background:var(--maroon);border-color:var(--maroon);color:#fff;font-weight:700}
+button.btn.primary:hover{background:var(--maroon-deep);border-color:var(--maroon-deep)}
+button.btn.quiet{border-color:var(--rule);color:var(--ink-soft)}
+button.btn.quiet:hover{border-color:var(--ink);color:var(--ink)}
+.kbd{font-size:11px;color:var(--ink-faint);letter-spacing:0;text-transform:none;margin-left:auto}
+.kbd kbd{border:1px solid var(--rule);padding:1px 5px;background:var(--paper);font-family:var(--mono);font-size:11px}
+
+.hintbox{
+  margin:0 20px 16px;padding:12px 14px;background:var(--gold-soft);border:1px solid var(--gold);
+  font-family:var(--sans);font-size:13px;color:var(--ink);
+}
+.hintbox p{margin:0}
+.hintbox p + p{margin-top:8px}
+
+/* ---------- status + results ---------- */
+.status{
+  margin:0;padding:12px 20px;border-top:1px solid var(--rule);
+  font-size:13px;display:flex;gap:10px;align-items:flex-start;
+}
+.status .mark{font-weight:700;flex:none;width:1.2em;text-align:center}
+.status .msg{font-family:var(--sans)}
+.status.is-ok{background:var(--ok-bg);color:var(--ok)}
+.status.is-warn{background:var(--warn-bg);color:var(--warn)}
+.status.is-err{background:var(--err-bg);color:var(--err)}
+.status.is-idle{color:var(--ink-faint)}
+
+.results{padding:0 20px 20px}
+.results-head{
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);
+  padding:14px 0 8px;
+}
+.grid-scroll{overflow-x:auto;border:1px solid var(--rule)}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}
+table.grid caption{position:absolute;left:-9999px}
+table.grid th,table.grid td{border-bottom:1px solid var(--rule-soft);padding:7px 12px;text-align:left;white-space:nowrap}
+table.grid thead th{
+  background:var(--ink);color:#fff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:400;
+  border-bottom:none;position:sticky;top:0;
+}
+table.grid tbody tr:nth-child(even){background:#FBFBFA}
+table.grid td.null{color:var(--ink-faint);font-style:italic}
+table.grid .rownum{color:var(--ink-faint);font-size:11px;background:var(--paper);width:1px}
+.rowcount{font-size:11px;color:var(--ink-faint);padding-top:6px;letter-spacing:.08em}
+.emptyset{padding:16px 12px;font-family:var(--sans);font-size:13px;color:var(--ink-soft);background:#FBFBFA}
+
+@keyframes rowin{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+table.grid tbody tr{animation:rowin .18s ease both}
+
+/* ---------- submission ---------- */
+.submit-card{margin-top:28px;background:var(--panel);border:1px solid var(--rule);border-top:5px solid var(--maroon)}
+.submit-card h2{
+  margin:0;padding:16px 20px 0;font-size:13px;letter-spacing:.16em;text-transform:uppercase;
+}
+.submit-card p{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin:8px 20px 0}
+.submit-card ol{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin:8px 20px 0;padding-left:20px}
+.submit-card li{margin-bottom:4px}
+.submit-actions{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px}
+.toast{
+  font-family:var(--sans);font-size:13px;color:var(--ok);padding:0 20px 16px;margin:0;
+}
+
+.footnote{
+  max-width:1240px;margin:0 auto;padding:0 24px 40px;
+  font-family:var(--sans);font-size:12px;color:var(--ink-faint);
+}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:18px;padding:16px}
+  .rail{position:static}
+  .masthead-inner{padding:14px 16px}
+  .ident{width:100%}
+  .field input{min-width:0;width:100%}
+  .field{flex:1 1 140px}
+  .kbd{display:none}
+  .footnote{padding:0 16px 32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+@media print{
+  .qnav,.actions,.submit-actions,.rail,.masthead .ident{display:none}
+  .shell{display:block}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#work">Skip to the query editor</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <h1>SQL Query Workbench</h1>
+      <p class="sub">Assignment 7 &middot; Fifteen queries against the STUDENT / COURSE / SECTION database</p>
+    </div>
+    <div class="ident">
+      <div class="field">
+        <label for="stu-name">Your name</label>
+        <input id="stu-name" type="text" placeholder="Last, First" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="stu-id">Student ID</label>
+        <input id="stu-id" type="text" placeholder="1234567890" inputmode="numeric">
+      </div>
+      <p class="tally" id="tally"><b>0</b> of 15 matching</p>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <aside class="rail" aria-labelledby="rail-head">
+    <p class="rail-head" id="rail-head">Database schema</p>
+    <div class="rel" id="schema"></div>
+    <p class="rail-note">Open a table to see its rows. The gold key marks show which columns join to which — <b>PK</b> identifies a row, <b>FK</b> points at another table.</p>
+  </aside>
+
+  <main id="work">
+    <nav class="qnav" id="qnav" aria-label="Jump to a question"></nav>
+
+    <section class="card" aria-labelledby="q-title">
+      <div class="card-head">
+        <p class="eyebrow" id="q-eyebrow">Question 1 of 15</p>
+        <h2 id="q-title">&nbsp;</h2>
+        <p class="spec"><span class="spec-label">Return</span> <code id="q-return">&nbsp;</code></p>
+        <p class="aside" id="q-note" hidden></p>
+      </div>
+
+      <div class="editor-wrap">
+        <div class="editor-label">
+          <label for="sql">Your SQL</label>
+          <span id="saved-flag"></span>
+        </div>
+        <textarea id="sql" class="sql" spellcheck="false" autocapitalize="off" autocorrect="off"
+          placeholder="SELECT ..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="run">Run query</button>
+        <button type="button" class="btn" id="hint-toggle" aria-expanded="false" aria-controls="hint">Show hint</button>
+        <button type="button" class="btn quiet" id="clear">Clear</button>
+        <span class="kbd"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs</span>
+      </div>
+
+      <div class="hintbox" id="hint" hidden></div>
+
+      <p class="status is-idle" id="status" role="status" aria-live="polite">
+        <span class="mark" aria-hidden="true">&bull;</span>
+        <span class="msg">Not attempted yet. Write a query and run it.</span>
+      </p>
+
+      <div class="results" id="results"></div>
+    </section>
+
+    <section class="submit-card" aria-labelledby="submit-title">
+      <h2 id="submit-title">Turning it in</h2>
+      <ol>
+        <li>Fill in your name and student ID at the top of this page.</li>
+        <li>Run every question at least once so your work is recorded.</li>
+        <li>Choose <b>Download submission</b> and upload the saved file to the Canvas assignment, or use <b>Copy for text entry</b> and paste into the Canvas text box.</li>
+      </ol>
+      <p>The file records all fifteen questions, whatever SQL you wrote, and the rows each query returned. Questions you left blank are recorded as blank.</p>
+      <div class="submit-actions">
+        <button type="button" class="btn primary" id="download">Download submission</button>
+        <button type="button" class="btn" id="copy">Copy for text entry</button>
+        <button type="button" class="btn quiet" id="reset-all">Erase all my work</button>
+      </div>
+      <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</div>
+
+<p class="footnote">Sample data is the five-table university database from Figure 1.2 (Elmasri &amp; Navathe). String comparison here is case-insensitive, matching MySQL's default collation.</p>
+
+<script>
+/* ============================================================
+   Tiny SQL engine — no dependencies.
+   Supports: SELECT [DISTINCT], FROM (comma joins + JOIN..ON),
+   WHERE, GROUP BY, HAVING, ORDER BY, LIMIT,
+   COUNT/SUM/AVG/MIN/MAX (incl. COUNT(DISTINCT x)),
+   AND/OR/NOT, comparisons, LIKE, IN (list|subquery),
+   BETWEEN, IS [NOT] NULL, EXISTS, scalar subqueries.
+   ============================================================ */
+
+const DB = {
+  STUDENT: {
+    columns: ['Name', 'Student_number', 'Class', 'Major'],
+    rows: [
+      ['Smith', 17, 1, 'CS'],
+      ['Brown', 8, 2, 'CS']
+    ]
+  },
+  COURSE: {
+    columns: ['Course_name', 'Course_number', 'Credit_hours', 'Department'],
+    rows: [
+      ['Intro to Computer Science', 'CS1310', 4, 'CS'],
+      ['Data Structures', 'CS3320', 4, 'CS'],
+      ['Discrete Mathematics', 'MATH2410', 3, 'MATH'],
+      ['Database', 'CS3380', 3, 'CS']
+    ]
+  },
+  SECTION: {
+    columns: ['Section_identifier', 'Course_number', 'Semester', 'Year', 'Instructor'],
+    rows: [
+      [85, 'MATH2410', 'Fall', '07', 'King'],
+      [92, 'CS1310', 'Fall', '07', 'Anderson'],
+      [102, 'CS3320', 'Spring', '08', 'Knuth'],
+      [112, 'MATH2410', 'Fall', '08', 'Chang'],
+      [119, 'CS1310', 'Fall', '08', 'Anderson'],
+      [135, 'CS3380', 'Fall', '08', 'Stone']
+    ]
+  },
+  GRADE_REPORT: {
+    columns: ['Student_number', 'Section_identifier', 'Grade'],
+    rows: [
+      [17, 112, 'B'],
+      [17, 119, 'C'],
+      [8, 85, 'A'],
+      [8, 92, 'A'],
+      [8, 102, 'B'],
+      [8, 135, 'A']
+    ]
+  },
+  PREREQUISITE: {
+    columns: ['Course_number', 'Prerequisite_number'],
+    rows: [
+      ['CS3380', 'CS3320'],
+      ['CS3380', 'MATH2410'],
+      ['CS3320', 'CS1310']
+    ]
+  }
+};
+
+class SqlError extends Error {}
+
+/* ---------------- tokenizer ---------------- */
+
+const KEYWORDS = new Set(['SELECT','DISTINCT','ALL','FROM','WHERE','GROUP','BY','HAVING','ORDER','ASC','DESC','LIMIT','AS','AND','OR','NOT','IN','IS','NULL','LIKE','BETWEEN','JOIN','INNER','LEFT','RIGHT','OUTER','ON','EXISTS','UNION','COUNT','SUM','AVG','MIN','MAX','UPPER','LOWER','ABS','ROUND','TRUE','FALSE']);
+
+function tokenize(sql) {
+  const t = [];
+  let i = 0;
+  while (i < sql.length) {
+    const c = sql[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '-' && sql[i + 1] === '-') { while (i < sql.length && sql[i] !== '\n') i++; continue; }
+    if (c === '/' && sql[i + 1] === '*') { i += 2; while (i < sql.length && !(sql[i] === '*' && sql[i + 1] === '/')) i++; i += 2; continue; }
+    if (c === "'" || c === '"') {
+      const quote = c; let s = ''; i++;
+      while (i < sql.length) {
+        if (sql[i] === quote) {
+          if (sql[i + 1] === quote) { s += quote; i += 2; continue; }
+          i++; break;
+        }
+        s += sql[i++];
+      }
+      t.push({ type: 'string', value: s });
+      continue;
+    }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(sql[i + 1] || ''))) {
+      let s = '';
+      while (i < sql.length && /[0-9.]/.test(sql[i])) s += sql[i++];
+      t.push({ type: 'number', value: parseFloat(s) });
+      continue;
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      let s = '';
+      while (i < sql.length && /[A-Za-z0-9_$]/.test(sql[i])) s += sql[i++];
+      const up = s.toUpperCase();
+      t.push({ type: KEYWORDS.has(up) ? 'keyword' : 'ident', value: KEYWORDS.has(up) ? up : s });
+      continue;
+    }
+    const two = sql.slice(i, i + 2);
+    if (['<>', '!=', '<=', '>=', '||'].includes(two)) { t.push({ type: 'op', value: two === '!=' ? '<>' : two }); i += 2; continue; }
+    if ('=<>+-*/%(),.;'.includes(c)) { t.push({ type: 'op', value: c }); i++; continue; }
+    throw new SqlError(`Unexpected character "${c}". Check for a stray symbol around here.`);
+  }
+  return t;
+}
+
+/* ---------------- parser ---------------- */
+
+class Parser {
+  constructor(tokens) { this.t = tokens; this.i = 0; }
+  peek(k = 0) { return this.t[this.i + k] || { type: 'eof', value: '' }; }
+  next() { return this.t[this.i++] || { type: 'eof', value: '' }; }
+  isKw(v, k = 0) { const p = this.peek(k); return p.type === 'keyword' && p.value === v; }
+  isOp(v, k = 0) { const p = this.peek(k); return p.type === 'op' && p.value === v; }
+  eatKw(v) { if (this.isKw(v)) { this.i++; return true; } return false; }
+  eatOp(v) { if (this.isOp(v)) { this.i++; return true; } return false; }
+  expectOp(v) { if (!this.eatOp(v)) throw new SqlError(`Expected "${v}" but found "${this.describe(this.peek())}".`); }
+  describe(tok) { return tok.type === 'eof' ? 'end of statement' : String(tok.value); }
+
+  parseStatement() {
+    const q = this.parseSelect();
+    this.eatOp(';');
+    if (this.peek().type !== 'eof') {
+      throw new SqlError(`Unexpected "${this.describe(this.peek())}" after the end of the query. Only one statement at a time.`);
+    }
+    return q;
+  }
+
+  parseSelect() {
+    if (!this.eatKw('SELECT')) throw new SqlError('A query has to start with SELECT.');
+    const distinct = this.eatKw('DISTINCT');
+    this.eatKw('ALL');
+    const items = this.parseSelectList();
+    let from = [];
+    if (this.eatKw('FROM')) from = this.parseFrom();
+    let where = null;
+    if (this.eatKw('WHERE')) where = this.parseExpr();
+    let groupBy = null;
+    if (this.isKw('GROUP')) {
+      this.next();
+      if (!this.eatKw('BY')) throw new SqlError('GROUP must be followed by BY.');
+      groupBy = [this.parseExpr()];
+      while (this.eatOp(',')) groupBy.push(this.parseExpr());
+    }
+    let having = null;
+    if (this.eatKw('HAVING')) having = this.parseExpr();
+    let orderBy = null;
+    if (this.isKw('ORDER')) {
+      this.next();
+      if (!this.eatKw('BY')) throw new SqlError('ORDER must be followed by BY.');
+      orderBy = [];
+      do {
+        const e = this.parseExpr();
+        let dir = 'ASC';
+        if (this.eatKw('DESC')) dir = 'DESC'; else this.eatKw('ASC');
+        orderBy.push({ expr: e, dir });
+      } while (this.eatOp(','));
+    }
+    let limit = null;
+    if (this.eatKw('LIMIT')) {
+      const n = this.next();
+      if (n.type !== 'number') throw new SqlError('LIMIT needs a number.');
+      limit = n.value;
+    }
+    return { distinct, items, from, where, groupBy, having, orderBy, limit };
+  }
+
+  parseSelectList() {
+    const items = [];
+    do {
+      if (this.isOp('*')) { this.next(); items.push({ star: true, table: null }); continue; }
+      if (this.peek().type === 'ident' && this.isOp('.', 1) && this.isOp('*', 2)) {
+        const tbl = this.next().value; this.next(); this.next();
+        items.push({ star: true, table: tbl });
+        continue;
+      }
+      const expr = this.parseExpr();
+      let alias = null;
+      if (this.eatKw('AS')) alias = this.next().value;
+      else if (this.peek().type === 'ident') alias = this.next().value;
+      else if (this.peek().type === 'string') alias = this.next().value;
+      items.push({ expr, alias });
+    } while (this.eatOp(','));
+    return items;
+  }
+
+  parseFrom() {
+    const list = [];
+    const readRef = () => {
+      const tok = this.next();
+      if (tok.type !== 'ident' && tok.type !== 'keyword') throw new SqlError(`Expected a table name after FROM, found "${this.describe(tok)}".`);
+      let alias = null;
+      if (this.eatKw('AS')) alias = this.next().value;
+      else if (this.peek().type === 'ident' && !this.isKw('ON')) alias = this.next().value;
+      return { table: tok.value, alias: alias || tok.value };
+    };
+    list.push(readRef());
+    for (;;) {
+      if (this.eatOp(',')) { list.push(readRef()); continue; }
+      if (this.isKw('JOIN') || this.isKw('INNER') || this.isKw('LEFT') || this.isKw('RIGHT') || this.isKw('OUTER')) {
+        while (this.isKw('INNER') || this.isKw('LEFT') || this.isKw('RIGHT') || this.isKw('OUTER')) this.next();
+        if (!this.eatKw('JOIN')) throw new SqlError('Expected JOIN here.');
+        const ref = readRef();
+        if (!this.eatKw('ON')) throw new SqlError('A JOIN needs an ON condition.');
+        ref.on = this.parseExpr();
+        list.push(ref);
+        continue;
+      }
+      break;
+    }
+    return list;
+  }
+
+  parseExpr() { return this.parseOr(); }
+  parseOr() {
+    let l = this.parseAnd();
+    while (this.eatKw('OR')) l = { kind: 'logic', op: 'OR', left: l, right: this.parseAnd() };
+    return l;
+  }
+  parseAnd() {
+    let l = this.parseNot();
+    while (this.eatKw('AND')) l = { kind: 'logic', op: 'AND', left: l, right: this.parseNot() };
+    return l;
+  }
+  parseNot() {
+    if (this.eatKw('NOT')) return { kind: 'not', expr: this.parseNot() };
+    return this.parseCompare();
+  }
+  parseCompare() {
+    let left = this.parseAdd();
+    for (;;) {
+      if (this.peek().type === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(this.peek().value)) {
+        const op = this.next().value;
+        left = { kind: 'cmp', op, left, right: this.parseAdd() };
+        continue;
+      }
+      let negate = false;
+      if (this.isKw('NOT') && (this.isKw('IN', 1) || this.isKw('LIKE', 1) || this.isKw('BETWEEN', 1))) { this.next(); negate = true; }
+      if (this.eatKw('IN')) {
+        this.expectOp('(');
+        let node;
+        if (this.isKw('SELECT')) node = { kind: 'in', left, sub: this.parseSelect() };
+        else {
+          const vals = [this.parseExpr()];
+          while (this.eatOp(',')) vals.push(this.parseExpr());
+          node = { kind: 'in', left, list: vals };
+        }
+        this.expectOp(')');
+        left = negate ? { kind: 'not', expr: node } : node;
+        continue;
+      }
+      if (this.eatKw('LIKE')) {
+        const node = { kind: 'like', left, right: this.parseAdd() };
+        left = negate ? { kind: 'not', expr: node } : node;
+        continue;
+      }
+      if (this.eatKw('BETWEEN')) {
+        const lo = this.parseAdd();
+        if (!this.eatKw('AND')) throw new SqlError('BETWEEN needs AND between the two values.');
+        const hi = this.parseAdd();
+        const node = { kind: 'between', left, lo, hi };
+        left = negate ? { kind: 'not', expr: node } : node;
+        continue;
+      }
+      if (this.eatKw('IS')) {
+        const neg = this.eatKw('NOT');
+        if (!this.eatKw('NULL')) throw new SqlError('Expected NULL after IS.');
+        const node = { kind: 'isnull', expr: left };
+        left = neg ? { kind: 'not', expr: node } : node;
+        continue;
+      }
+      break;
+    }
+    return left;
+  }
+  parseAdd() {
+    let l = this.parseMul();
+    for (;;) {
+      if (this.isOp('+') || this.isOp('-') || this.isOp('||')) {
+        const op = this.next().value;
+        l = { kind: 'binary', op, left: l, right: this.parseMul() };
+      } else break;
+    }
+    return l;
+  }
+  parseMul() {
+    let l = this.parseUnary();
+    for (;;) {
+      if (this.isOp('*') || this.isOp('/') || this.isOp('%')) {
+        const op = this.next().value;
+        l = { kind: 'binary', op, left: l, right: this.parseUnary() };
+      } else break;
+    }
+    return l;
+  }
+  parseUnary() {
+    if (this.eatOp('-')) return { kind: 'binary', op: '-', left: { kind: 'lit', value: 0 }, right: this.parseUnary() };
+    if (this.eatOp('+')) return this.parseUnary();
+    return this.parsePrimary();
+  }
+  parsePrimary() {
+    const tok = this.peek();
+    if (this.eatKw('EXISTS')) {
+      this.expectOp('(');
+      const sub = this.parseSelect();
+      this.expectOp(')');
+      return { kind: 'exists', sub };
+    }
+    if (tok.type === 'op' && tok.value === '(') {
+      this.next();
+      if (this.isKw('SELECT')) {
+        const sub = this.parseSelect();
+        this.expectOp(')');
+        return { kind: 'scalarsub', sub };
+      }
+      const e = this.parseExpr();
+      this.expectOp(')');
+      return e;
+    }
+    if (tok.type === 'number' || tok.type === 'string') { this.next(); return { kind: 'lit', value: tok.value }; }
+    if (this.isKw('NULL')) { this.next(); return { kind: 'lit', value: null }; }
+    if (this.isKw('TRUE')) { this.next(); return { kind: 'lit', value: 1 }; }
+    if (this.isKw('FALSE')) { this.next(); return { kind: 'lit', value: 0 }; }
+
+    const AGG = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'];
+    const FN = ['UPPER', 'LOWER', 'ABS', 'ROUND'];
+    if (tok.type === 'keyword' && (AGG.includes(tok.value) || FN.includes(tok.value))) {
+      const name = this.next().value;
+      this.expectOp('(');
+      if (AGG.includes(name)) {
+        let distinct = this.eatKw('DISTINCT');
+        let arg = null;
+        if (this.isOp('*')) this.next();
+        else arg = this.parseExpr();
+        this.expectOp(')');
+        if (name !== 'COUNT' && !arg) throw new SqlError(`${name}() needs a column inside the parentheses.`);
+        return { kind: 'agg', name, arg, distinct };
+      }
+      const args = [this.parseExpr()];
+      while (this.eatOp(',')) args.push(this.parseExpr());
+      this.expectOp(')');
+      return { kind: 'func', name, args };
+    }
+    if (tok.type === 'ident') {
+      this.next();
+      if (this.isOp('.')) {
+        this.next();
+        if (this.peek().type !== 'ident' && this.peek().type !== 'keyword') throw new SqlError('Expected a column name after the dot.');
+        const col = this.next().value;
+        return { kind: 'col', table: tok.value, name: col };
+      }
+      return { kind: 'col', table: null, name: tok.value };
+    }
+    throw new SqlError(`Did not expect "${this.describe(tok)}" here.`);
+  }
+}
+
+/* ---------------- evaluation helpers ---------------- */
+
+function numify(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  const s = String(v).trim();
+  if (s === '' || !/^[-+]?[0-9]*\.?[0-9]+$/.test(s)) return null;
+  return Number(s);
+}
+
+function compareValues(a, b) {
+  if (a === null || a === undefined || b === null || b === undefined) return null;
+  const na = numify(a), nb = numify(b);
+  if (na !== null && nb !== null) return na < nb ? -1 : na > nb ? 1 : 0;
+  const sa = String(a).toUpperCase(), sb = String(b).toUpperCase();
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
+
+function truthy(v) { return v !== null && v !== undefined && v !== false && v !== 0 && v !== ''; }
+
+function likeToRegex(pattern) {
+  let out = '';
+  for (const ch of String(pattern)) {
+    if (ch === '%') out += '[\\s\\S]*';
+    else if (ch === '_') out += '[\\s\\S]';
+    else out += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp('^' + out + '$', 'i');
+}
+
+/* ---------------- executor ---------------- */
+
+function resolveTable(name) {
+  const key = Object.keys(DB).find(k => k.toUpperCase() === name.toUpperCase());
+  if (!key) {
+    throw new SqlError(`There is no table called "${name}". The tables are: ${Object.keys(DB).join(', ')}.`);
+  }
+  return { key, def: DB[key] };
+}
+
+function makeEnv(parts, outer) {
+  const q = Object.create(null);
+  const u = Object.create(null);
+  const amb = new Set();
+  for (const p of parts) {
+    for (let c = 0; c < p.columns.length; c++) {
+      const col = p.columns[c].toUpperCase();
+      const val = p.values[c];
+      q[p.alias.toUpperCase() + '.' + col] = val;
+      q[p.table.toUpperCase() + '.' + col] = val;
+      if (col in u) amb.add(col); else u[col] = val;
+    }
+  }
+  return { q, u, amb, outer: outer || null, parts };
+}
+
+function lookup(env, table, name) {
+  const N = name.toUpperCase();
+  if (table) {
+    const key = table.toUpperCase() + '.' + N;
+    if (key in env.q) return env.q[key];
+    if (env.outer) return lookup(env.outer, table, name);
+    throw new SqlError(`Cannot find "${table}.${name}". Check the table alias and the column spelling.`);
+  }
+  if (env.amb.has(N)) {
+    throw new SqlError(`"${name}" appears in more than one table in this query. Qualify it, for example SECTION.${name}.`);
+  }
+  if (N in env.u) return env.u[N];
+  if (env.outer) return lookup(env.outer, table, name);
+  const available = Object.keys(env.u).join(', ');
+  throw new SqlError(`There is no column called "${name}" in the tables you listed. Available here: ${available}.`);
+}
+
+function containsAgg(node) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.kind === 'agg') return true;
+  if (node.kind === 'scalarsub' || node.kind === 'exists' || node.kind === 'in') {
+    if (node.kind === 'in') return containsAgg(node.left) || (node.list || []).some(containsAgg);
+    return false;
+  }
+  for (const k of ['left', 'right', 'expr', 'lo', 'hi', 'arg']) if (containsAgg(node[k])) return true;
+  if (node.args) return node.args.some(containsAgg);
+  return false;
+}
+
+function evalExpr(node, env, group) {
+  switch (node.kind) {
+    case 'lit': return node.value;
+    case 'col': return lookup(env, node.table, node.name);
+    case 'logic': {
+      const l = truthy(evalExpr(node.left, env, group));
+      if (node.op === 'AND') return l ? truthy(evalExpr(node.right, env, group)) : false;
+      return l ? true : truthy(evalExpr(node.right, env, group));
+    }
+    case 'not': return !truthy(evalExpr(node.expr, env, group));
+    case 'cmp': {
+      const c = compareValues(evalExpr(node.left, env, group), evalExpr(node.right, env, group));
+      if (c === null) return false;
+      switch (node.op) {
+        case '=': return c === 0;
+        case '<>': return c !== 0;
+        case '<': return c < 0;
+        case '>': return c > 0;
+        case '<=': return c <= 0;
+        case '>=': return c >= 0;
+      }
+      return false;
+    }
+    case 'binary': {
+      const a = evalExpr(node.left, env, group), b = evalExpr(node.right, env, group);
+      if (node.op === '||') return String(a ?? '') + String(b ?? '');
+      const na = numify(a), nb = numify(b);
+      if (na === null || nb === null) return null;
+      switch (node.op) {
+        case '+': return na + nb;
+        case '-': return na - nb;
+        case '*': return na * nb;
+        case '/': return nb === 0 ? null : na / nb;
+        case '%': return nb === 0 ? null : na % nb;
+      }
+      return null;
+    }
+    case 'like': {
+      const v = evalExpr(node.left, env, group);
+      if (v === null) return false;
+      return likeToRegex(evalExpr(node.right, env, group)).test(String(v));
+    }
+    case 'between': {
+      const v = evalExpr(node.left, env, group);
+      const lo = compareValues(v, evalExpr(node.lo, env, group));
+      const hi = compareValues(v, evalExpr(node.hi, env, group));
+      return lo !== null && hi !== null && lo >= 0 && hi <= 0;
+    }
+    case 'isnull': {
+      const v = evalExpr(node.expr, env, group);
+      return v === null || v === undefined;
+    }
+    case 'in': {
+      const v = evalExpr(node.left, env, group);
+      let candidates;
+      if (node.list) candidates = node.list.map(e => evalExpr(e, env, group));
+      else {
+        const r = execute(node.sub, env);
+        candidates = r.rows.map(row => row[0]);
+      }
+      return candidates.some(c => compareValues(v, c) === 0);
+    }
+    case 'exists': {
+      const r = execute(node.sub, env);
+      return r.rows.length > 0;
+    }
+    case 'scalarsub': {
+      const r = execute(node.sub, env);
+      if (r.rows.length === 0) return null;
+      return r.rows[0][0];
+    }
+    case 'func': {
+      const a = node.args.map(x => evalExpr(x, env, group));
+      switch (node.name) {
+        case 'UPPER': return a[0] === null ? null : String(a[0]).toUpperCase();
+        case 'LOWER': return a[0] === null ? null : String(a[0]).toLowerCase();
+        case 'ABS': return numify(a[0]) === null ? null : Math.abs(numify(a[0]));
+        case 'ROUND': {
+          const n = numify(a[0]); if (n === null) return null;
+          const d = a.length > 1 ? numify(a[1]) || 0 : 0;
+          const f = Math.pow(10, d);
+          return Math.round(n * f) / f;
+        }
+      }
+      return null;
+    }
+    case 'agg': {
+      if (!group) throw new SqlError(`${node.name}() can only be used in the SELECT list or HAVING clause, not in WHERE.`);
+      let vals;
+      if (!node.arg) vals = group.map(() => 1);
+      else vals = group.map(e => evalExpr(node.arg, e, null));
+      if (node.arg) vals = vals.filter(v => v !== null && v !== undefined);
+      if (node.distinct) {
+        const seen = new Set(); const out = [];
+        for (const v of vals) { const k = String(v).toUpperCase(); if (!seen.has(k)) { seen.add(k); out.push(v); } }
+        vals = out;
+      }
+      switch (node.name) {
+        case 'COUNT': return vals.length;
+        case 'SUM': { const n = vals.map(numify).filter(v => v !== null); return n.length ? n.reduce((a, b) => a + b, 0) : null; }
+        case 'AVG': { const n = vals.map(numify).filter(v => v !== null); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; }
+        case 'MIN': { let m = null; for (const v of vals) if (m === null || compareValues(v, m) < 0) m = v; return m; }
+        case 'MAX': { let m = null; for (const v of vals) if (m === null || compareValues(v, m) > 0) m = v; return m; }
+      }
+      return null;
+    }
+  }
+  throw new SqlError('Could not evaluate part of this query.');
+}
+
+function labelFor(item, idx) {
+  if (item.alias) return item.alias;
+  const e = item.expr;
+  if (e.kind === 'col') return e.name;
+  if (e.kind === 'agg') return `${e.name}(${e.distinct ? 'DISTINCT ' : ''}${e.arg ? (e.arg.kind === 'col' ? e.arg.name : 'expr') : '*'})`;
+  if (e.kind === 'func') return `${e.name}(...)`;
+  if (e.kind === 'lit') return String(e.value);
+  return `column_${idx + 1}`;
+}
+
+function execute(ast, outerEnv) {
+  // 1. build the row space
+  let envs = [makeEnv([], outerEnv)];
+  for (const ref of ast.from) {
+    const { key, def } = resolveTable(ref.table);
+    const next = [];
+    for (const env of envs) {
+      for (const row of def.rows) {
+        const parts = env.parts.concat([{ alias: ref.alias, table: key, columns: def.columns, values: row }]);
+        const merged = makeEnv(parts, outerEnv);
+        if (ref.on && !truthy(evalExpr(ref.on, merged, null))) continue;
+        next.push(merged);
+      }
+    }
+    envs = next;
+  }
+  if (ast.from.length === 0) envs = [makeEnv([], outerEnv)];
+
+  // 2. WHERE
+  if (ast.where) envs = envs.filter(e => truthy(evalExpr(ast.where, e, null)));
+
+  // 3. expand star items
+  const items = [];
+  for (const it of ast.items) {
+    if (!it.star) { items.push(it); continue; }
+    const sample = envs[0] || (ast.from.length ? makeEnv(ast.from.map(r => {
+      const { key, def } = resolveTable(r.table);
+      return { alias: r.alias, table: key, columns: def.columns, values: def.columns.map(() => null) };
+    }), outerEnv) : makeEnv([], outerEnv));
+    for (const p of sample.parts) {
+      if (it.table && p.alias.toUpperCase() !== it.table.toUpperCase() && p.table.toUpperCase() !== it.table.toUpperCase()) continue;
+      for (const c of p.columns) items.push({ expr: { kind: 'col', table: p.alias, name: c }, alias: c });
+    }
+  }
+  if (items.length === 0) throw new SqlError('The SELECT list is empty.');
+
+  // 4. grouping
+  const hasAgg = items.some(it => containsAgg(it.expr)) || (ast.having && containsAgg(ast.having));
+  let groups;
+  if (ast.groupBy) {
+    const map = new Map();
+    for (const e of envs) {
+      const key = JSON.stringify(ast.groupBy.map(g => {
+        const v = evalExpr(g, e, null);
+        return v === null ? null : String(v).toUpperCase();
+      }));
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(e);
+    }
+    groups = [...map.values()];
+  } else if (hasAgg) {
+    groups = [envs];
+  } else {
+    groups = envs.map(e => [e]);
+  }
+
+  // 5. HAVING
+  if (ast.having) groups = groups.filter(g => truthy(evalExpr(ast.having, g[0] || makeEnv([], outerEnv), g)));
+
+  // 6. project
+  const columns = items.map((it, i) => labelFor(it, i));
+  let rows = groups.map(g => {
+    const base = g[0] || makeEnv([], outerEnv);
+    return items.map(it => evalExpr(it.expr, base, g));
+  });
+
+  // 7. ORDER BY
+  if (ast.orderBy) {
+    const keyed = rows.map((r, idx) => ({ r, g: groups[idx] }));
+    keyed.sort((a, b) => {
+      for (const o of ast.orderBy) {
+        let va, vb;
+        if (o.expr.kind === 'lit' && typeof o.expr.value === 'number') {
+          va = a.r[o.expr.value - 1]; vb = b.r[o.expr.value - 1];
+        } else if (o.expr.kind === 'col' && !o.expr.table && columns.some(c => c.toUpperCase() === o.expr.name.toUpperCase())) {
+          const ci = columns.findIndex(c => c.toUpperCase() === o.expr.name.toUpperCase());
+          va = a.r[ci]; vb = b.r[ci];
+        } else {
+          va = evalExpr(o.expr, a.g[0], a.g);
+          vb = evalExpr(o.expr, b.g[0], b.g);
+        }
+        let c = compareValues(va, vb);
+        if (c === null) c = va === null && vb === null ? 0 : va === null ? -1 : 1;
+        if (c !== 0) return o.dir === 'DESC' ? -c : c;
+      }
+      return 0;
+    });
+    rows = keyed.map(k => k.r);
+  }
+
+  // 8. DISTINCT
+  if (ast.distinct) {
+    const seen = new Set(); const out = [];
+    for (const r of rows) {
+      const k = JSON.stringify(r.map(v => v === null ? null : String(v).toUpperCase()));
+      if (!seen.has(k)) { seen.add(k); out.push(r); }
+    }
+    rows = out;
+  }
+
+  if (ast.limit !== null && ast.limit !== undefined) rows = rows.slice(0, ast.limit);
+
+  return { columns, rows };
+}
+
+function runQuery(sql) {
+  const trimmed = String(sql || '').trim();
+  if (!trimmed) throw new SqlError('Nothing to run yet — write a query first.');
+  const ast = new Parser(tokenize(trimmed)).parseStatement();
+  return execute(ast, null);
+}
+
+
+/* ============================================================
+   Assignment content
+   ============================================================ */
+
+const SCHEMA = [
+  { name:'STUDENT', keys:{ Student_number:'pk' } },
+  { name:'COURSE', keys:{ Course_number:'pk' } },
+  { name:'SECTION', keys:{ Section_identifier:'pk', Course_number:'fk' } },
+  { name:'GRADE_REPORT', keys:{ Student_number:'fk', Section_identifier:'fk' } },
+  { name:'PREREQUISITE', keys:{ Course_number:'fk', Prerequisite_number:'fk' } }
+];
+
+const QUESTIONS = [
+  { n:1,
+    prompt:'Retrieve the name of all senior students majoring in Computer Science.',
+    ret:'Name',
+    note:'Class holds 1, 2, 3, or 4 for freshman, sophomore, junior, and senior.',
+    hint:'One table, two conditions joined with AND. Heads up: the sample data has no seniors in it, so a correct query here returns zero rows. That is the right answer, not a mistake.',
+    ref:"SELECT Name FROM STUDENT WHERE Major = 'CS' AND Class = 4",
+    needs:['STUDENT','CLASS','MAJOR'] },
+
+  { n:2,
+    prompt:'Retrieve the numbers of the courses taught by Professor King in 2007 and 2008.',
+    ret:'Course_number',
+    note:'Year is stored as the two-character values 07 and 08.',
+    hint:'Everything you need is in SECTION. "2007 and 2008" means either year, so use OR between the two year tests, or IN with both values. Wrap the year test in parentheses so it does not swallow the instructor test.',
+    ref:"SELECT DISTINCT Course_number FROM SECTION WHERE Instructor = 'King' AND (Year = '07' OR Year = '08')" },
+
+  { n:3,
+    prompt:'Retrieve all the grades of student number 8.',
+    ret:'Grade',
+    hint:'GRADE_REPORT already stores the student number, so no join is needed.',
+    ref:'SELECT Grade FROM GRADE_REPORT WHERE Student_number = 8' },
+
+  { n:4,
+    prompt:'Retrieve all prerequisites of course CS3380.',
+    ret:'Prerequisite_number',
+    hint:'PREREQUISITE has one row per prerequisite. Filter on Course_number and return the other column.',
+    ref:"SELECT Prerequisite_number FROM PREREQUISITE WHERE Course_number = 'CS3380'" },
+
+  { n:5,
+    prompt:'Retrieve all the courses offered by the CS department.',
+    ret:'Course_name, Course_number',
+    hint:'One table, one condition on Department.',
+    ref:"SELECT Course_name, Course_number FROM COURSE WHERE Department = 'CS'" },
+
+  { n:6,
+    prompt:'For each section taught by Professor King, retrieve the course number, semester, year, and the number of students who took the section.',
+    ret:'Course_number, Semester, Year, and a count',
+    note:'The number of students in a section is the number of GRADE_REPORT rows pointing at it.',
+    hint:'Join SECTION to GRADE_REPORT on Section_identifier, filter on the instructor, then GROUP BY the section so COUNT(*) counts per section rather than across the whole result. Group by Section_identifier along with every non-aggregate column you select.',
+    ref:"SELECT S.Course_number, S.Semester, S.Year, COUNT(*) AS Num_students FROM SECTION S, GRADE_REPORT G WHERE S.Section_identifier = G.Section_identifier AND S.Instructor = 'King' GROUP BY S.Section_identifier, S.Course_number, S.Semester, S.Year" },
+
+  { n:7,
+    prompt:'Retrieve the current transcript of each sophomore student majoring in CS.',
+    ret:'Student_number, Name, Course_name, Course_number, Credit_hours, Semester, Year, Grade',
+    note:'A sophomore has a Class value of 2.',
+    hint:'This needs all four of STUDENT, GRADE_REPORT, SECTION, and COURSE. Chain the joins: student to grade report on Student_number, grade report to section on Section_identifier, section to course on Course_number. Then add the two conditions on the student. Give each table a short alias so you can write St.Name and C.Course_name.',
+    ref:"SELECT St.Student_number, St.Name, C.Course_name, C.Course_number, C.Credit_hours, Se.Semester, Se.Year, G.Grade FROM STUDENT St, GRADE_REPORT G, SECTION Se, COURSE C WHERE St.Student_number = G.Student_number AND G.Section_identifier = Se.Section_identifier AND Se.Course_number = C.Course_number AND St.Class = 2 AND St.Major = 'CS'" },
+
+  { n:8,
+    prompt:'Retrieve all the courses taken by student number 8 in the Fall of 2008.',
+    ret:'Course_name, Course_number',
+    hint:'Three tables: GRADE_REPORT to find what the student took, SECTION for the semester and year, COURSE for the name. Fall 2008 is Semester = Fall and Year = 08 together.',
+    ref:"SELECT C.Course_name, C.Course_number FROM GRADE_REPORT G, SECTION S, COURSE C WHERE G.Section_identifier = S.Section_identifier AND S.Course_number = C.Course_number AND G.Student_number = 8 AND S.Semester = 'Fall' AND S.Year = '08'" },
+
+  { n:9,
+    prompt:'Retrieve the names of all students who got an A in course CS1310.',
+    ret:'Name',
+    note:'CS1310 was offered as more than one section. All of them count.',
+    hint:'Go STUDENT to GRADE_REPORT to SECTION. Filter the grade to A and the course number to CS1310. You can also write this with nested subqueries using IN, which is equally correct.',
+    ref:"SELECT St.Name FROM STUDENT St, GRADE_REPORT G, SECTION S WHERE St.Student_number = G.Student_number AND G.Section_identifier = S.Section_identifier AND S.Course_number = 'CS1310' AND G.Grade = 'A'" },
+
+  { n:10,
+    prompt:'Retrieve the total number of students in the database.',
+    ret:'A single count',
+    hint:'COUNT(*) with no WHERE clause.',
+    ref:'SELECT COUNT(*) AS Total_students FROM STUDENT' },
+
+  { n:11,
+    prompt:'Retrieve the maximum number of credits among the courses in the database.',
+    ret:'A single value',
+    note:'This is asking for the largest Credit_hours value across the COURSE table.',
+    hint:'MAX() over Credit_hours, no grouping needed.',
+    ref:'SELECT MAX(Credit_hours) AS Max_credits FROM COURSE' },
+
+  { n:12,
+    prompt:'Retrieve the total number of courses that are worth three credits.',
+    ret:'A single count',
+    hint:'COUNT(*) with a WHERE clause on Credit_hours.',
+    ref:'SELECT COUNT(*) AS Three_credit_courses FROM COURSE WHERE Credit_hours = 3' },
+
+  { n:13,
+    prompt:'Retrieve the course numbers of all courses taught by Professor Anderson.',
+    ret:'Course_number',
+    hint:'Anderson teaches two sections of the same course, so a plain query lists that course twice. Use DISTINCT to report each course once.',
+    ref:"SELECT DISTINCT Course_number FROM SECTION WHERE Instructor = 'Anderson'" },
+
+  { n:14,
+    prompt:'Retrieve the course names of all courses taught by Professor Anderson.',
+    ret:'Course_name',
+    hint:'SECTION knows the instructor, COURSE knows the name, and Course_number links them. Join on Course_number and use DISTINCT so the course is listed once rather than once per section.',
+    ref:"SELECT DISTINCT C.Course_name FROM COURSE C, SECTION S WHERE C.Course_number = S.Course_number AND S.Instructor = 'Anderson'" },
+
+  { n:15,
+    prompt:'Retrieve the total number of students that got an A grade across all sections of MATH2410.',
+    ret:'A single count',
+    hint:'Join GRADE_REPORT to SECTION so you can filter on the course number, then count the rows where the grade is A.',
+    ref:"SELECT COUNT(*) AS A_grades FROM GRADE_REPORT G, SECTION S WHERE G.Section_identifier = S.Section_identifier AND S.Course_number = 'MATH2410' AND G.Grade = 'A'" }
+];
+
+/* ============================================================
+   State (autosaves when the browser allows it)
+   ============================================================ */
+
+const STORE_KEY = 'a7-sql-workbench-v1';
+const state = { current:1, answers:{}, status:{}, name:'', id:'' };
+
+function save(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    flash('Saved');
+  }catch(e){ /* storage unavailable — the page still works, it just won't remember */ }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    Object.assign(state, JSON.parse(raw));
+  }catch(e){}
+}
+let flashTimer;
+function flash(text){
+  const el = document.getElementById('saved-flag');
+  el.textContent = text;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(()=>{ el.textContent=''; }, 1600);
+}
+
+/* ============================================================
+   Schema rail
+   ============================================================ */
+
+function buildSchema(){
+  const host = document.getElementById('schema');
+  for(const t of SCHEMA){
+    const def = DB[t.name];
+    const d = document.createElement('details');
+    d.className = 'tbl';
+    d.id = 'tbl-' + t.name;
+
+    const s = document.createElement('summary');
+    s.textContent = t.name;
+    d.appendChild(s);
+
+    const ul = document.createElement('ul');
+    ul.className = 'cols';
+    for(const c of def.columns){
+      const li = document.createElement('li');
+      const kind = t.keys[c];
+      if(kind){
+        const k = document.createElement('span');
+        k.className = 'k ' + kind;
+        k.textContent = kind.toUpperCase();
+        li.appendChild(k);
+      }
+      li.appendChild(document.createTextNode(c));
+      ul.appendChild(li);
+    }
+    d.appendChild(ul);
+
+    const tbl = document.createElement('table');
+    tbl.className = 'mini';
+    const cap = document.createElement('caption');
+    cap.textContent = def.rows.length + ' rows';
+    tbl.appendChild(cap);
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    for(const c of def.columns){
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = c;
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr); tbl.appendChild(thead);
+    const tb = document.createElement('tbody');
+    for(const r of def.rows){
+      const tr = document.createElement('tr');
+      for(const v of r){
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    }
+    tbl.appendChild(tb);
+    d.appendChild(tbl);
+    host.appendChild(d);
+  }
+}
+
+function markTouched(sql){
+  const up = String(sql||'').toUpperCase();
+  for(const t of SCHEMA){
+    const el = document.getElementById('tbl-' + t.name);
+    if(el) el.classList.toggle('touched', new RegExp('\\b' + t.name + '\\b').test(up));
+  }
+}
+
+/* ============================================================
+   Answer checking
+   ============================================================ */
+
+function normRows(rows){
+  return rows.map(r => r.map(v => (v===null||v===undefined) ? '\u2400' : String(v).trim().toUpperCase()));
+}
+function bag(rows){
+  const m = new Map();
+  for(const r of normRows(rows)){
+    const k = JSON.stringify(r);
+    m.set(k, (m.get(k)||0)+1);
+  }
+  return m;
+}
+function sameBag(a,b){
+  if(a.size !== b.size) return false;
+  for(const [k,v] of a) if(b.get(k) !== v) return false;
+  return true;
+}
+function plural(n,word){ return n + ' ' + word + (n===1?'':'s'); }
+
+function check(q, sql, got){
+  const want = runQuery(q.ref);
+
+  if(sameBag(bag(got.rows), bag(want.rows)) && got.columns.length === want.columns.length){
+    if(want.rows.length === 0 && q.needs){
+      const up = sql.toUpperCase();
+      const missing = q.needs.filter(tok => !new RegExp('\\b'+tok+'\\b').test(up));
+      if(missing.length){
+        return { level:'warn', text:'This returns no rows, but it is not testing what the question asks about. Make sure your query uses ' + q.needs.join(', ') + '.' };
+      }
+      return { level:'ok', text:'Matches the expected result. No rows come back because no student in this data is a senior — an empty result is the correct answer here.' };
+    }
+    return { level:'ok', text:'Matches the expected result.' };
+  }
+
+  if(got.rows.length === want.rows.length && got.columns.length > want.columns.length){
+    return { level:'warn', text:'Right number of rows, but you are returning ' + plural(got.columns.length,'column') + ' where the question asks for ' + plural(want.columns.length,'column') + '. Trim the SELECT list.' };
+  }
+  if(got.rows.length === want.rows.length && got.columns.length < want.columns.length){
+    return { level:'warn', text:'Right number of rows, but the question asks for ' + plural(want.columns.length,'column') + ' and you selected ' + plural(got.columns.length,'column') + '.' };
+  }
+  if(got.rows.length === want.rows.length){
+    return { level:'warn', text:'Right number of rows, but the values do not match. Check which columns you selected and the spelling of any text you compared against.' };
+  }
+  if(got.rows.length > want.rows.length){
+    return { level:'warn', text:'Returned ' + plural(got.rows.length,'row') + '. The expected result has ' + plural(want.rows.length,'row') + '. Extra rows usually mean a missing join condition, or that you need DISTINCT.' };
+  }
+  return { level:'warn', text:'Returned ' + plural(got.rows.length,'row') + '. The expected result has ' + plural(want.rows.length,'row') + '. A condition is probably filtering out more than it should.' };
+}
+
+/* ============================================================
+   Rendering
+   ============================================================ */
+
+function q(){ return QUESTIONS[state.current-1]; }
+
+function buildNav(){
+  const nav = document.getElementById('qnav');
+  nav.textContent = '';
+  for(const item of QUESTIONS){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = item.n;
+    b.setAttribute('aria-label', 'Question ' + item.n +
+      (state.status[item.n]==='ok' ? ', matching' : state.status[item.n] ? ', attempted' : ', not attempted'));
+    if(item.n === state.current) b.setAttribute('aria-current','true');
+    if(state.status[item.n] === 'ok') b.classList.add('done');
+    b.addEventListener('click', ()=>{ stash(); state.current = item.n; render(); save(); document.getElementById('sql').focus(); });
+    nav.appendChild(b);
+  }
+  const done = QUESTIONS.filter(i => state.status[i.n]==='ok').length;
+  document.getElementById('tally').innerHTML = '<b>' + done + '</b> of 15 matching';
+}
+
+function setStatus(level, text){
+  const el = document.getElementById('status');
+  el.className = 'status is-' + level;
+  const marks = { ok:'\u2713', warn:'\u2717', err:'!', idle:'\u2022' };
+  el.querySelector('.mark').textContent = marks[level] || '\u2022';
+  el.querySelector('.msg').textContent = text;
+}
+
+function renderGrid(res){
+  const host = document.getElementById('results');
+  host.textContent = '';
+
+  const h = document.createElement('p');
+  h.className = 'results-head';
+  h.textContent = 'Result';
+  host.appendChild(h);
+
+  if(res.rows.length === 0){
+    const wrap = document.createElement('div');
+    wrap.className = 'grid-scroll';
+    const p = document.createElement('p');
+    p.className = 'emptyset';
+    p.textContent = 'The query ran and returned no rows. Columns: ' + res.columns.join(', ') + '.';
+    wrap.appendChild(p);
+    host.appendChild(wrap);
+    return;
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'grid-scroll';
+  const t = document.createElement('table');
+  t.className = 'grid';
+  const cap = document.createElement('caption');
+  cap.textContent = 'Query result, ' + plural(res.rows.length,'row');
+  t.appendChild(cap);
+
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.scope = 'col';
+  corner.textContent = '#';
+  hr.appendChild(corner);
+  for(const c of res.columns){
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = c;
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr); t.appendChild(thead);
+
+  const tb = document.createElement('tbody');
+  res.rows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.style.animationDelay = Math.min(i,12)*14 + 'ms';
+    const rn = document.createElement('td');
+    rn.className = 'rownum';
+    rn.textContent = i+1;
+    tr.appendChild(rn);
+    for(const v of row){
+      const td = document.createElement('td');
+      if(v===null||v===undefined){ td.className='null'; td.textContent='NULL'; }
+      else td.textContent = v;
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  wrap.appendChild(t);
+  host.appendChild(wrap);
+
+  const rc = document.createElement('p');
+  rc.className = 'rowcount';
+  rc.textContent = plural(res.rows.length,'row') + ' \u00b7 ' + plural(res.columns.length,'column');
+  host.appendChild(rc);
+}
+
+function render(){
+  const item = q();
+  document.getElementById('q-eyebrow').textContent = 'Question ' + item.n + ' of 15';
+  document.getElementById('q-title').textContent = item.prompt;
+  document.getElementById('q-return').textContent = item.ret;
+
+  const note = document.getElementById('q-note');
+  if(item.note){ note.textContent = item.note; note.hidden = false; }
+  else { note.textContent=''; note.hidden = true; }
+
+  const hint = document.getElementById('hint');
+  hint.hidden = true;
+  hint.textContent = '';
+  const ht = document.getElementById('hint-toggle');
+  ht.setAttribute('aria-expanded','false');
+  ht.textContent = 'Show hint';
+
+  const ta = document.getElementById('sql');
+  ta.value = state.answers[item.n] || '';
+
+  document.getElementById('results').textContent = '';
+  const st = state.status[item.n];
+  if(st === 'ok') setStatus('ok','Matched the expected result last time you ran it.');
+  else if(st) setStatus('idle','You have worked on this one. Run it again to see the result.');
+  else setStatus('idle','Not attempted yet. Write a query and run it.');
+
+  markTouched(ta.value);
+  buildNav();
+}
+
+function stash(){
+  state.answers[state.current] = document.getElementById('sql').value;
+}
+
+/* ============================================================
+   Actions
+   ============================================================ */
+
+function run(){
+  stash();
+  const item = q();
+  const sql = state.answers[item.n] || '';
+  markTouched(sql);
+
+  let res;
+  try{
+    res = runQuery(sql);
+  }catch(err){
+    document.getElementById('results').textContent = '';
+    setStatus('err', err instanceof SqlError ? err.message : 'The query could not be run: ' + err.message);
+    state.status[item.n] = 'err';
+    buildNav(); save();
+    return;
+  }
+
+  renderGrid(res);
+  const verdict = check(item, sql, res);
+  setStatus(verdict.level, verdict.text);
+  state.status[item.n] = verdict.level;
+  buildNav();
+  save();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function collect(){
+  stash();
+  const out = [];
+  for(const item of QUESTIONS){
+    const sql = (state.answers[item.n] || '').trim();
+    let result = null, error = null;
+    if(sql){
+      try{ result = runQuery(sql); }
+      catch(e){ error = e.message; }
+    }
+    out.push({ item, sql, result, error, verdict: sql && result ? check(item, sql, result) : null });
+  }
+  return out;
+}
+
+function buildReportHtml(){
+  const name = document.getElementById('stu-name').value.trim() || '(name not entered)';
+  const id = document.getElementById('stu-id').value.trim() || '(ID not entered)';
+  const when = new Date().toLocaleString();
+  const rows = collect();
+  const matched = rows.filter(r => r.verdict && r.verdict.level === 'ok').length;
+
+  let body = '';
+  for(const r of rows){
+    body += '<section>';
+    body += '<h2>Question ' + r.item.n + '</h2>';
+    body += '<p class="prompt">' + escapeHtml(r.item.prompt) + '</p>';
+    body += '<pre>' + (r.sql ? escapeHtml(r.sql) : '(left blank)') + '</pre>';
+    if(r.error){
+      body += '<p class="bad">Did not run: ' + escapeHtml(r.error) + '</p>';
+    } else if(r.result){
+      body += '<p class="' + (r.verdict.level==='ok'?'good':'warnp') + '">' + escapeHtml(r.verdict.text) + '</p>';
+      body += '<table><thead><tr>' + r.result.columns.map(c=>'<th>'+escapeHtml(c)+'</th>').join('') + '</tr></thead><tbody>';
+      if(r.result.rows.length===0) body += '<tr><td colspan="'+r.result.columns.length+'">0 rows</td></tr>';
+      for(const row of r.result.rows) body += '<tr>' + row.map(v=>'<td>'+escapeHtml(v===null?'NULL':v)+'</td>').join('') + '</tr>';
+      body += '</tbody></table>';
+    }
+    body += '</section>';
+  }
+
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
+    '<title>Assignment 7 SQL submission — ' + escapeHtml(name) + '</title><style>' +
+    'body{font-family:ui-monospace,Menlo,Consolas,monospace;max-width:820px;margin:32px auto;padding:0 20px;color:#17181B;line-height:1.5}' +
+    'h1{font-size:18px;letter-spacing:.1em;text-transform:uppercase;border-bottom:4px solid #8C1D40;padding-bottom:8px}' +
+    'h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8C1D40;margin:28px 0 6px}' +
+    '.meta{font-size:13px;color:#4B4D53}' +
+    '.prompt{font-family:system-ui,sans-serif;font-size:14px;margin:0 0 8px}' +
+    'pre{background:#F4F4F2;border:1px solid #D9D7D1;border-left:4px solid #FFC627;padding:10px 12px;white-space:pre-wrap;font-size:13px;margin:0}' +
+    'table{border-collapse:collapse;font-size:12px;margin:10px 0 0}' +
+    'th,td{border:1px solid #D9D7D1;padding:4px 9px;text-align:left}' +
+    'th{background:#17181B;color:#fff;font-weight:400}' +
+    '.good{color:#1B5E4A;font-size:13px;margin:8px 0 0}.warnp{color:#8A5A00;font-size:13px;margin:8px 0 0}.bad{color:#9B1C1C;font-size:13px;margin:8px 0 0}' +
+    '</style></head><body>' +
+    '<h1>Assignment 7 &mdash; SQL Queries</h1>' +
+    '<p class="meta">' + escapeHtml(name) + ' &middot; ' + escapeHtml(id) + '<br>Generated ' + escapeHtml(when) +
+    '<br>' + matched + ' of 15 queries matched the expected result at submission time.</p>' +
+    body + '</body></html>';
+}
+
+function buildReportText(){
+  const name = document.getElementById('stu-name').value.trim() || '(name not entered)';
+  const id = document.getElementById('stu-id').value.trim() || '(ID not entered)';
+  const rows = collect();
+  let out = 'ASSIGNMENT 7 - SQL QUERIES\n' + name + ' | ' + id + '\nGenerated ' + new Date().toLocaleString() + '\n';
+  out += '='.repeat(60) + '\n';
+  for(const r of rows){
+    out += '\nQ' + r.item.n + '. ' + r.item.prompt + '\n';
+    out += '-'.repeat(60) + '\n';
+    out += (r.sql || '(left blank)') + '\n';
+    if(r.error) out += '  >> did not run: ' + r.error + '\n';
+    else if(r.result){
+      out += '  >> ' + r.verdict.text + '\n';
+      out += '  >> ' + r.result.columns.join(' | ') + '\n';
+      if(!r.result.rows.length) out += '     (0 rows)\n';
+      for(const row of r.result.rows) out += '     ' + row.map(v=>v===null?'NULL':v).join(' | ') + '\n';
+    }
+  }
+  return out;
+}
+
+function slug(s){ return (s||'student').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30) || 'student'; }
+
+function download(){
+  const html = buildReportHtml();
+  const blob = new Blob([html], { type:'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Assignment7-SQL-' + slug(document.getElementById('stu-name').value) + '.html';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  toast('Submission file saved. Upload it to the Canvas assignment.');
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(()=>{ if(el.textContent===msg) el.textContent=''; }, 6000);
+}
+
+async function copyText(){
+  const text = buildReportText();
+  try{
+    await navigator.clipboard.writeText(text);
+    toast('Copied. Paste it into the Canvas text entry box.');
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed'; ta.style.left='-9999px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('Copied. Paste it into the Canvas text entry box.'); }
+    catch(e2){ toast('Copying was blocked here. Use Download submission instead.'); }
+    ta.remove();
+  }
+}
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+
+buildSchema();
+load();
+document.getElementById('stu-name').value = state.name || '';
+document.getElementById('stu-id').value = state.id || '';
+render();
+
+document.getElementById('run').addEventListener('click', run);
+document.getElementById('clear').addEventListener('click', ()=>{
+  document.getElementById('sql').value = '';
+  stash();
+  document.getElementById('results').textContent = '';
+  delete state.status[state.current];
+  setStatus('idle','Cleared. Write a query and run it.');
+  markTouched('');
+  buildNav(); save();
+  document.getElementById('sql').focus();
+});
+
+document.getElementById('hint-toggle').addEventListener('click', (e)=>{
+  const box = document.getElementById('hint');
+  const open = box.hidden;
+  box.hidden = !open;
+  if(open){
+    box.textContent = '';
+    const p = document.createElement('p');
+    p.textContent = q().hint;
+    box.appendChild(p);
+  }
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+  e.currentTarget.textContent = open ? 'Hide hint' : 'Show hint';
+});
+
+document.getElementById('sql').addEventListener('keydown', (e)=>{
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); run(); }
+  if(e.key === 'Tab' && !e.shiftKey){
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, en = t.selectionEnd;
+    t.value = t.value.slice(0,s) + '  ' + t.value.slice(en);
+    t.selectionStart = t.selectionEnd = s + 2;
+  }
+});
+
+let typingTimer;
+document.getElementById('sql').addEventListener('input', ()=>{
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(()=>{ stash(); save(); }, 700);
+});
+
+for(const [el, key] of [['stu-name','name'],['stu-id','id']]){
+  document.getElementById(el).addEventListener('input', (e)=>{ state[key] = e.target.value; save(); });
+}
+
+document.getElementById('download').addEventListener('click', download);
+document.getElementById('copy').addEventListener('click', copyText);
+document.getElementById('reset-all').addEventListener('click', ()=>{
+  if(!confirm('This erases every query you have written on this page. Continue?')) return;
+  state.answers = {}; state.status = {}; state.current = 1;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  render();
+  toast('All work erased.');
+});
+</script>
+</body>
+</html>
